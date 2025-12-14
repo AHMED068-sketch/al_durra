@@ -1,0 +1,1228 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ورشة الخبراء لصيانة السيارات</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <!-- Supabase SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    // Supabase configuration - استبدل هذه القيم بإعدادات مشروع Supabase الخاص بك
+    const supabaseUrl = 'YOUR_SUPABASE_URL';
+    const supabaseAnonKey = 'YOUR_SUPABASE_ANON_KEY';
+    const supabase = window.supabase.createClient(supabaseUrl, supabaseAnonKey);
+
+    window.dataSdk = {
+      init: async (handler) => {
+        try {
+          // Initial load
+          const { data, error } = await supabase.from('workshopData').select('*');
+          if (error) throw error;
+          handler.onDataChanged(data.map(item => ({ ...item, __backendId: item.id })));
+
+          // Real-time subscription
+          supabase
+            .channel('workshopData_changes')
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'workshopData' }, (payload) => {
+              // Re-fetch all data on change
+              supabase.from('workshopData').select('*').then(({ data, error }) => {
+                if (!error) {
+                  handler.onDataChanged(data.map(item => ({ ...item, __backendId: item.id })));
+                }
+              });
+            })
+            .subscribe();
+
+          return { isOk: true };
+        } catch (e) {
+          console.error('Error initializing Supabase:', e);
+          return { isOk: false };
+        }
+      },
+      create: async (item) => {
+        try {
+          const { data, error } = await supabase.from('workshopData').insert([item]).select();
+          if (error) throw error;
+          return { isOk: true };
+        } catch (e) {
+          console.error('Error adding document:', e);
+          return { isOk: false };
+        }
+      },
+      update: async (item) => {
+        try {
+          const { data, error } = await supabase.from('workshopData').update(item).eq('id', item.__backendId);
+          if (error) throw error;
+          return { isOk: true };
+        } catch (e) {
+          console.error('Error updating document:', e);
+          return { isOk: false };
+        }
+      },
+      delete: async (item) => {
+        try {
+          const { error } = await supabase.from('workshopData').delete().eq('id', item.__backendId);
+          if (error) throw error;
+          return { isOk: true };
+        } catch (e) {
+          console.error('Error deleting document:', e);
+          return { isOk: false };
+        }
+      }
+    };
+
+    // Fallback element SDK
+    if (!window.elementSdk) {
+      window.elementSdk = {
+        config: {},
+        init: (options) => {
+          window.elementSdk.config = options.defaultConfig || {};
+          if (options.onConfigChange) {
+            options.onConfigChange(window.elementSdk.config);
+          }
+        },
+        setConfig: (newConfig) => {
+          Object.assign(window.elementSdk.config, newConfig);
+        }
+      };
+    }
+  </script>
+  <style>
+        body {
+            box-sizing: border-box;
+        }
+        
+        * {
+            box-sizing: border-box;
+        }
+        
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        
+        :root {
+            --primary: #3b82f6;
+            --secondary: #10b981;
+            --accent: #f59e0b;
+            --dark: #0f172a;
+            --darker: #020617;
+            --light: #f8fafc;
+            --glass-bg: rgba(15, 23, 42, 0.8);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, var(--darker) 0%, var(--dark) 50%, var(--darker) 100%);
+            background-image: 
+                radial-gradient(circle at 20% 20%, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(16, 185, 129, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 40% 60%, rgba(245, 158, 11, 0.05) 0%, transparent 50%);
+            color: var(--light);
+            overflow-x: hidden;
+        }
+        
+        .hero-gradient {
+            background: linear-gradient(135deg, var(--dark) 0%, var(--darker) 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .hero-gradient::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 30% 20%, rgba(59, 130, 246, 0.2) 0%, transparent 50%),
+                radial-gradient(circle at 70% 80%, rgba(16, 185, 129, 0.2) 0%, transparent 50%);
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+        }
+        
+        .glass-card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .glass-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .service-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        
+        .service-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 8px 25px rgba(255, 193, 7, 0.3);
+        }
+        
+        .whatsapp-float {
+            position: fixed;
+            width: 60px;
+            height: 60px;
+            bottom: 30px;
+            left: 30px;
+            background-color: #25D366;
+            color: #FFF;
+            border-radius: 50%;
+            text-align: center;
+            font-size: 30px;
+            box-shadow: 2px 2px 15px rgba(0,0,0,0.3);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .whatsapp-float:hover {
+            transform: scale(1.1);
+            box-shadow: 2px 2px 25px rgba(37, 211, 102, 0.5);
+        }
+        
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: #FFC107;
+            color: #1a1a1a;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 2000;
+            font-weight: 600;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .form-input {
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255, 193, 7, 0.3);
+        }
+        
+        .page-hidden {
+            display: none;
+        }
+        
+        .nav-btn {
+            transition: all 0.3s ease;
+        }
+        
+        .nav-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .nav-btn.active {
+            background-color: #FFC107;
+            color: #1a1a1a;
+        }
+        
+        .record-card {
+            transition: all 0.3s ease;
+        }
+        
+        .record-card:hover {
+            transform: translateX(-5px);
+            border-right-color: #FFC107;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 3000;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background-color: #2d2d2d;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90%;
+            overflow-y: auto;
+        }
+        
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .admin-table th,
+        .admin-table td {
+            padding: 12px;
+            text-align: right;
+            border-bottom: 1px solid #4a4a4a;
+        }
+        
+        .admin-table th {
+            background-color: #1a1a1a;
+            font-weight: 700;
+            color: #FFC107;
+        }
+        
+        .admin-table tr:hover {
+            background-color: #3a3a3a;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        
+        .badge-pending {
+            background-color: #ffc107;
+            color: #1a1a1a;
+        }
+        
+        .badge-completed {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        .share-modal-content {
+            text-align: center;
+        }
+        
+        .share-link-box {
+            background-color: #1a1a1a;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            word-break: break-all;
+            border: 2px solid #FFC107;
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+ </head>
+ <body class="bg-gray-900 text-white">
+  <div id="toast" class="toast"></div><!-- Navigation -->
+  <nav class="glass w-full py-4 px-4 sticky top-0 z-50">
+   <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-3">
+    <div class="flex items-center gap-3 flex-wrap"><button onclick="showPage('home')" class="nav-btn active px-4 py-2 rounded-lg font-bold bg-transparent hover:bg-accent hover:text-gray-900 transition-all"> 🏠 الرئيسية </button> <button onclick="showPage('services')" class="nav-btn px-4 py-2 rounded-lg font-bold bg-transparent hover:bg-accent hover:text-gray-900 transition-all"> 🔧 الخدمات </button> <button onclick="showPage('records')" class="nav-btn px-4 py-2 rounded-lg font-bold bg-transparent hover:bg-accent hover:text-gray-900 transition-all"> 📋 سجل الصيانة </button> <button onclick="showPage('booking')" class="nav-btn px-4 py-2 rounded-lg font-bold bg-transparent hover:bg-accent hover:text-gray-900 transition-all"> 📅 حجز موعد </button>
+    </div>
+    <div class="flex items-center gap-3"><button onclick="openShareModal()" class="px-4 py-2 rounded-lg font-bold bg-secondary hover:bg-green-700 text-white transition-all"> 🔗 مشاركة </button> <button onclick="showAdminLogin()" class="px-4 py-2 rounded-lg font-bold bg-accent hover:bg-yellow-500 text-gray-900 transition-all"> 👤 Admin </button>
+    </div>
+   </div>
+  </nav><!-- Home Page -->
+  <div id="home-page" class="page"><!-- Hero Section -->
+   <section class="hero-gradient min-h-full w-full py-20 px-4 relative">
+    <div class="max-w-6xl mx-auto text-center relative z-10">
+     <div class="mb-8">
+      <svg class="w-24 h-24 mx-auto text-yellow-400" fill="currentColor" viewbox="0 0 24 24"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z" />
+      </svg>
+     </div>
+     <h1 id="hero-title" class="text-5xl md:text-7xl font-bold mb-6 leading-tight text-yellow-400">ورشة الخبراء لصيانة السيارات</h1>
+     <p id="hero-subtitle" class="text-xl md:text-2xl text-gray-300 mb-10 max-w-3xl mx-auto">خبرة أكثر من 15 عامًا في صيانة وإصلاح جم��ع أنواع السيارات بأعلى معايير الجودة والاحترافية</p>
+     <div class="flex flex-col sm:flex-row gap-4 justify-center items-center"><button onclick="showPage('booking')" class="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold py-4 px-8 rounded-lg text-xl transition-all transform hover:scale-105 w-full sm:w-auto"> 🔧 احجز موعدك الآن </button> <a href="https://wa.me/message/NWJXHCEEAXBEK1" target="_blank" rel="noopener noreferrer" class="bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-8 rounded-lg text-xl transition-all transform hover:scale-105 w-full sm:w-auto"> 💬 تواصل واتساب </a>
+     </div>
+    </div>
+   </section><!-- About Section -->
+   <section class="w-full py-16 px-4 bg-gray-800">
+    <div class="max-w-6xl mx-auto text-center">
+     <h2 class="text-4xl md:text-5xl font-bold mb-8 text-yellow-400">لماذا تختارنا؟</h2>
+     <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div class="glass-card p-6 rounded-lg border-b-4 border-yellow-400">
+       <div class="text-5xl mb-4">
+        ⚡
+       </div>
+       <h3 class="text-2xl font-bold mb-3 text-yellow-400">سرعة الأداء</h3>
+       <p class="text-gray-300">إنجاز سريع مع جودة عالية</p>
+      </div>
+      <div class="glass-card p-6 rounded-lg border-b-4 border-yellow-400">
+       <div class="text-5xl mb-4">
+        🎯
+       </div>
+       <h3 class="text-2xl font-bold mb-3 text-yellow-400">دقة عالية</h3>
+       <p class="text-gray-300">تشخيص دقيق باحدث الأجهزة</p>
+      </div>
+      <div class="glass-card p-6 rounded-lg border-b-4 border-yellow-400">
+       <div class="text-5xl mb-4">
+        ✅
+       </div>
+       <h3 class="text-2xl font-bold mb-3 text-yellow-400">ضمان شامل</h3>
+       <p class="text-gray-300">ضمان على جميع الأعمال</p>
+      </div>
+      <div class="glass-card p-6 rounded-lg border-b-4 border-yellow-400">
+       <div class="text-5xl mb-4">
+        💰
+       </div>
+       <h3 class="text-2xl font-bold mb-3 text-yellow-400">أسعار منافسة</h3>
+       <p class="text-gray-300">أفضل الأسعار في السوق</p>
+      </div>
+     </div>
+    </div>
+   </section><!-- Inside the Workshop Section -->
+   <section class="w-full py-16 px-4 bg-gray-800">
+    <div class="max-w-6xl mx-auto text-center">
+     <h2 class="text-4xl md:text-5xl font-bold mb-8 text-yellow-400">داخل ورشة الخبراء</h2>
+     <p class="text-xl text-gray-300 mb-10 max-w-3xl mx-auto">استمتع بجولة افتراضية داخل ورشتنا الحديثة المجهزة بأحدث الأدوات والمعدات لخدمة سيارتك بأعلى مستويات الاحترافية والأمان.</p>
+     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="bg-gray-900 p-6 rounded-lg border-b-4 border-yellow-400">
+       <div class="text-5xl mb-4">🔧</div>
+       <h3 class="text-2xl font-bold mb-3 text-yellow-400">معدات حديثة</h3>
+       <p class="text-gray-300">أجهزة تشخيص إلكترونية متقدمة وأدوات دقيقة لكل نوع من الصيانة والإصلاح.</p>
+      </div>
+      <div class="bg-gray-900 p-6 rounded-lg border-b-4 border-yellow-400">
+       <div class="text-5xl mb-4">👷</div>
+       <h3 class="text-2xl font-bold mb-3 text-yellow-400">فنيون محترفون</h3>
+       <p class="text-gray-300">فريق من الخبراء المؤهلين مع سنوات من الخبرة في مجال صيانة وإصلاح السيارات.</p>
+      </div>
+      <div class="bg-gray-900 p-6 rounded-lg border-b-4 border-yellow-400">
+       <div class="text-5xl mb-4">🏭</div>
+       <h3 class="text-2xl font-bold mb-3 text-yellow-400">بيئة نظيفة وآمنة</h3>
+       <p class="text-gray-300">ورشة منظمة ونظيفة تضمن سلامة سيارتك والبيئة المحيطة بها.</p>
+      </div>
+     </div>
+    </div>
+   </section><!-- Quick Services Preview -->
+   <section class="w-full py-16 px-4 bg-gray-900">
+    <div class="max-w-6xl mx-auto text-center">
+     <h2 class="text-4xl md:text-5xl font-bold mb-12 text-yellow-400">خدماتنا المميزة</h2>
+     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+      <div class="bg-gray-800 p-4 rounded-lg border-2 border-gray-700 hover:border-yellow-400 transition-all">
+       <div class="text-4xl mb-2">
+        💻
+       </div>
+       <p class="font-bold text-sm">فحص كمبيوتر</p>
+      </div>
+      <div class="bg-gray-800 p-4 rounded-lg border-2 border-gray-700 hover:border-yellow-400 transition-all">
+       <div class="text-4xl mb-2">
+        🛢️
+       </div>
+       <p class="font-bold text-sm">تغيير زيت</p>
+      </div>
+      <div class="bg-gray-800 p-4 rounded-lg border-2 border-gray-700 hover:border-yellow-400 transition-all">
+       <div class="text-4xl mb-2">
+        🔧
+       </div>
+       <p class="font-bold text-sm">صيانة دورية</p>
+      </div>
+      <div class="bg-gray-800 p-4 rounded-lg border-2 border-gray-700 hover:border-yellow-400 transition-all">
+       <div class="text-4xl mb-2">
+        ⚙️
+       </div>
+       <p class="font-bold text-sm">إصلاح محرك</p>
+      </div>
+      <div class="bg-gray-800 p-4 rounded-lg border-2 border-gray-700 hover:border-yellow-400 transition-all">
+       <div class="text-4xl mb-2">
+        ⚡
+       </div>
+       <p class="font-bold text-sm">كهرباء</p>
+      </div>
+      <div class="bg-gray-800 p-4 rounded-lg border-2 border-gray-700 hover:border-yellow-400 transition-all">
+       <div class="text-4xl mb-2">
+        🔩
+       </div>
+       <p class="font-bold text-sm">قطع غيار</p>
+      </div>
+     </div><button onclick="showPage('services')" class="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold py-3 px-8 rounded-lg text-lg transition-all"> عرض جميع الخدمات ← </button>
+    </div>
+   </section>
+  </div><!-- Services Page -->
+  <div id="services-page" class="page page-hidden">
+   <section class="w-full py-16 px-4 bg-gray-900 min-h-full">
+    <div class="max-w-6xl mx-auto">
+     <h2 class="text-4xl md:text-5xl font-bold text-center mb-12 text-yellow-400">خدماتنا الشاملة</h2>
+     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-16">
+      <div class="service-card bg-gray-800 p-6 rounded-lg border-2 border-gray-700">
+       <div class="text-5xl mb-4">
+        💻
+       </div>
+       <h3 class="text-2xl font-bold mb-3 text-yellow-400">فحص كمبيوتر ECU</h3>
+       <p class="text-gray-300 mb-4">فحص شامل لكمبيوتر السيارة وقراءة جميع الأعطال بأحدث الأجهزة المتطورة</p>
+       <p class="text-2xl font-bold text-yellow-400">من 150 ريال</p>
+      </div>
+      <div class="service-card bg-gray-800 p-6 rounded-lg border-2 border-gray-700">
+       <div class="text-5xl mb-4">
+        🛢️
+       </div>
+       <h3 class="text-2xl font-bold mb-3 text-yellow-400">تغيير زيت وفلاتر</h3>
+       <p class="text-gray-300 mb-4">استخدام زيوت أصلية عالية الجودة مع فلاتر أصلية</p>
+       <p class="text-2xl font-bold text-yellow-400">من 200 ريال</p>
+      </div>
+      <div class="service-card bg-gray-800 p-6 rounded-lg border-2 border-gray-700">
+       <div class="text-5xl mb-4">
+        🔧
+       </div>
+       <h3 class="text-2xl font-bold mb-3 text-yellow-400">صيانة دورية</h3>
+       <p class="text-gray-300 mb-4">برنامج صيانة شامل للحفاظ على سيارتك بأفضل حال</p>
+       <p class="text-2xl font-bold text-yellow-400">من 500 ريال</p>
+      </div>
+      <div class="service-card bg-gray-800 p-6 rounded-lg border-2 border-gray-700">
+       <div class="text-5xl mb-4">
+        ⚙️
+       </div>
+       <h3 class="text-2xl font-bold mb-3 text-yellow-400">إصلاح محركات</h3>
+       <p class="text-gray-300 mb-4">خبرة عميقة في إصلاح وتجديد المحركات بجميع أنواعها</p>
+       <p class="text-2xl font-bold text-yellow-400">حسب الحالة</p>
+      </div>
+      <div class="service-card bg-gray-800 p-6 rounded-lg border-2 border-gray-700">
+       <div class="text-5xl mb-4">
+        ⚡
+       </div>
+       <h3 class="text-2xl font-bold mb-3 text-yellow-400">كهرباء سيارات</h3>
+       <p class="text-gray-300 mb-4">فحص وإصلاح جميع الأعطال الكهربا��ي�� والإلكترونية</p>
+       <p class="text-2xl font-bold text-yellow-400">من 300 ريال</p>
+      </div>
+      <div class="service-card bg-gray-800 p-6 rounded-lg border-2 border-gray-700">
+       <div class="text-5xl mb-4">
+        🔩
+       </div>
+       <h3 class="text-2xl font-bold mb-3 text-yellow-400">قطع غيار أصلية</h3>
+       <p class="text-gray-300 mb-4">توفير وتركيب قطع غيار أصلية ومضمونة</p>
+       <p class="text-2xl font-bold text-yellow-400">من 100 ريال</p>
+      </div>
+     </div>
+     <div class="bg-gray-800 p-8 rounded-lg border-r-4 border-yellow-400 text-center">
+      <h3 class="text-3xl font-bold mb-4 text-yellow-400">جاهز لحجز موعدك؟</h3>
+      <p class="text-xl text-gray-300 mb-6">احجز الآن و��حصل على خدمة احترافية</p><button onclick="showPage('booking')" class="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold py-4 px-8 rounded-lg text-xl transition-all"> احجز موعدك الآن 🔧 </button>
+     </div>
+    </div>
+   </section>
+  </div><!-- Maintenance Records Page -->
+  <div id="records-page" class="page page-hidden">
+   <section class="w-full py-16 px-4 bg-gray-900 min-h-full">
+    <div class="max-w-4xl mx-auto">
+     <h2 class="text-4xl md:text-5xl font-bold text-center mb-8 text-yellow-400">سجل صيانة سيارتك</h2>
+     <p class="text-center text-gray-300 mb-12 text-lg">أدخل رقم لوحة سيارتك لعرض سجل الصيانة الكامل</p>
+     <div class="bg-gray-800 p-8 rounded-lg mb-8">
+      <div class="flex flex-col sm:flex-row gap-4"><input type="text" id="plate-search" placeholder="أدخل رقم اللوحة (مثال: أ ب ج 1234)" class="form-input flex-1 p-4 rounded-lg bg-gray-900 border-2 border-gray-700 focus:border-yellow-400 focus:outline-none text-white text-lg"> <button onclick="searchPlate()" class="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold py-4 px-8 rounded-lg text-lg transition-all"> 🔍 بحث </button>
+      </div>
+     </div>
+     <div id="records-results" class="space-y-4">
+      <div class="text-center text-gray-400 text-lg py-12">
+       <div class="text-6xl mb-4">
+        📋
+       </div>
+       <p>أدخل رقم اللوحة للبحث عن سجل الصيانة</p>
+      </div>
+     </div>
+    </div>
+   </section>
+  </div><!-- Booking Page -->
+  <div id="booking-page" class="page page-hidden">
+   <section class="w-full py-16 px-4 bg-gray-900 min-h-full">
+    <div class="max-w-2xl mx-auto">
+     <h2 class="text-4xl md:text-5xl font-bold text-center mb-8 text-yellow-400">احجز موعدك</h2>
+     <p class="text-center text-gray-300 mb-12 text-lg">املأ البيانات وسنتواصل معك في أقرب وقت</p>
+     <form id="booking-form" class="bg-gray-800 p-8 rounded-lg border-2 border-yellow-400">
+      <div class="mb-6"><label for="booking-name" class="block text-lg font-bold mb-2 text-yellow-400">الاسم الكامل</label> <input type="text" id="booking-name" required class="form-input w-full p-4 rounded-lg bg-gray-900 border-2 border-gray-700 focus:border-yellow-400 focus:outline-none text-white">
+      </div>
+      <div class="mb-6"><label for="booking-phone" class="block text-lg font-bold mb-2 text-yellow-400">رقم الهاتف</label> <input type="tel" id="booking-phone" required class="form-input w-full p-4 rounded-lg bg-gray-900 border-2 border-gray-700 focus:border-yellow-400 focus:outline-none text-white" placeholder="05xxxxxxxx">
+      </div>
+      <div class="mb-6"><label for="booking-car" class="block text-lg font-bold mb-2 text-yellow-400">نوع السيارة</label> <input type="text" id="booking-car" required class="form-input w-full p-4 rounded-lg bg-gray-900 border-2 border-gray-700 focus:border-yellow-400 focus:outline-none text-white" placeholder="مثال: تويوتا كامري 2020">
+      </div>
+      <div class="mb-6"><label for="booking-plate" class="block text-lg font-bold mb-2 text-yellow-400">رقم اللوحة</label> <input type="text" id="booking-plate" required class="form-input w-full p-4 rounded-lg bg-gray-900 border-2 border-gray-700 focus:border-yellow-400 focus:outline-none text-white" placeholder="مثال: أ ب ج 1234">
+      </div>
+      <div class="mb-6"><label for="booking-service" class="block text-lg font-bold mb-2 text-yellow-400">الخدمة المطلوبة</label> <select id="booking-service" required class="form-input w-full p-4 rounded-lg bg-gray-900 border-2 border-gray-700 focus:border-yellow-400 focus:outline-none text-white"> <option value="">اختر الخدمة</option> <option value="فحص كمبيوتر ECU">فحص كمبيوتر ECU</option> <option value="تغيير زيت وفلاتر">تغيير زيت وفلاتر</option> <option value="صيانة دورية">صيانة دورية</option> <option value="إصلاح محرك">إصلاح محرك</option> <option value="كهرباء سيارات">كهرباء سيارات</option> <option value="قطع غيار">قطع غيار</option> <option value="أخرى">أخرى</option> </select>
+      </div><button type="submit" id="booking-submit-btn" class="w-full bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold py-4 px-8 rounded-lg text-xl transition-all transform hover:scale-105"> ✅ تأكيد الحجز </button>
+     </form>
+    </div>
+   </section>
+  </div><!-- Admin Page -->
+  <div id="admin-page" class="page page-hidden">
+   <section class="w-full py-16 px-4 bg-gray-900 min-h-full">
+    <div class="max-w-7xl mx-auto">
+     <div class="flex justify-between items-center mb-8">
+      <h2 class="text-4xl md:text-5xl font-bold text-yellow-400">لوحة التحكم الإدارية</h2><button onclick="logoutAdmin()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-6 rounded-lg"> 🚪 تسجيل خروج </button>
+     </div><!-- Admin Tabs -->
+     <div class="flex gap-4 mb-8 flex-wrap"><button onclick="showAdminTab('bookings')" class="admin-tab-btn bg-yellow-400 text-gray-900 px-6 py-3 rounded-lg font-bold hover:bg-yellow-500"> 📅 الحجوزات </button> <button onclick="showAdminTab('records')" class="admin-tab-btn bg-gray-800 text-white px-6 py-3 rounded-lg font-bold hover:bg-gray-700"> 📋 سجل الصيانة </button>
+     </div><!-- Bookings Tab -->
+     <div id="admin-bookings-tab" class="admin-tab">
+      <div class="bg-gray-800 rounded-lg p-6 mb-6">
+       <h3 class="text-2xl font-bold mb-4 text-yellow-400">الحجوزات الجديدة</h3>
+       <div class="overflow-x-auto">
+        <table class="admin-table">
+         <thead>
+          <tr>
+           <th>التاريخ</th>
+           <th>الاسم</th>
+           <th>الهاتف</th>
+           <th>السيارة</th>
+           <th>اللوحة</th>
+           <th>الخدمة</th>
+           <th>الحالة</th>
+           <th>إجراءات</th>
+          </tr>
+         </thead>
+         <tbody id="bookings-table-body">
+          <tr>
+           <td colspan="8" class="text-center text-gray-400 py-8">لا توجد حجوزات حالياً</td>
+          </tr>
+         </tbody>
+        </table>
+       </div>
+      </div>
+     </div><!-- Records Tab -->
+     <div id="admin-records-tab" class="admin-tab page-hidden">
+      <div class="bg-gray-800 rounded-lg p-6 mb-6">
+       <div class="flex justify-between items-center mb-6">
+        <h3 class="text-2xl font-bold text-yellow-400">إدارة سجل الصيانة</h3><button onclick="openAddRecordModal()" class="bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold py-2 px-6 rounded-lg"> ➕ إضافة سجل جديد </button>
+       </div>
+       <div class="overflow-x-auto">
+        <table class="admin-table">
+         <thead>
+          <tr>
+           <th>التاريخ</th>
+           <th>اللوحة</th>
+           <th>اسم العميل</th>
+           <th>السيارة</th>
+           <th>الخدمة</th>
+           <th>التكلفة</th>
+           <th>ملاحظات</th>
+           <th>إجراءات</th>
+          </tr>
+         </thead>
+         <tbody id="records-table-body">
+          <tr>
+           <td colspan="8" class="text-center text-gray-400 py-8">لا توجد سجلات صيانة</td>
+          </tr>
+         </tbody>
+        </table>
+       </div>
+      </div>
+     </div>
+    </div>
+   </section>
+  </div><!-- Admin Login Modal -->
+  <div id="admin-login-modal" class="modal">
+   <div class="modal-content">
+    <h3 class="text-3xl font-bold mb-6 text-yellow-400 text-center">تسجيل دخول الإدارة</h3>
+    <form id="admin-login-form">
+     <div class="mb-6"><label class="block text-lg font-bold mb-2 text-yellow-400">كلمة المرور</label> <input type="password" id="admin-password" required class="form-input w-full p-4 rounded-lg bg-gray-900 border-2 border-gray-700 focus:border-yellow-400 focus:outline-none text-white">
+     </div>
+     <div class="flex gap-4"><button type="submit" class="flex-1 bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold py-3 px-6 rounded-lg"> دخول </button> <button type="button" onclick="closeAdminLoginModal()" class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-lg"> إلغاء </button>
+     </div>
+    </form>
+   </div>
+  </div><!-- Add/Edit Record Modal -->
+  <div id="record-modal" class="modal">
+   <div class="modal-content">
+    <h3 id="record-modal-title" class="text-3xl font-bold mb-6 text-yellow-400 text-center">إضافة سجل صيانة</h3>
+    <form id="record-form">
+     <div class="mb-4"><label class="block text-sm font-bold mb-2 text-yellow-400">رقم اللوحة</label> <input type="text" id="record-plate" required class="form-input w-full p-3 rounded-lg bg-gray-900 border-2 border-gray-700 focus:border-yellow-400 focus:outline-none text-white">
+     </div>
+     <div class="mb-4"><label class="block text-sm font-bold mb-2 text-yellow-400">اسم العميل</label> <input type="text" id="record-name" required class="form-input w-full p-3 rounded-lg bg-gray-900 border-2 border-gray-700 focus:border-yellow-400 focus:outline-none text-white">
+     </div>
+     <div class="mb-4"><label class="block text-sm font-bold mb-2 text-yellow-400">نوع السيارة</label> <input type="text" id="record-car" required class="form-input w-full p-3 rounded-lg bg-gray-900 border-2 border-gray-700 focus:border-yellow-400 focus:outline-none text-white">
+     </div>
+     <div class="mb-4"><label class="block text-sm font-bold mb-2 text-yellow-400">رقم الهاتف</label> <input type="tel" id="record-phone" required class="form-input w-full p-3 rounded-lg bg-gray-900 border-2 border-gray-700 focus:border-yellow-400 focus:outline-none text-white">
+     </div>
+     <div class="mb-4"><label class="block text-sm font-bold mb-2 text-yellow-400">الخدمة المنفذة</label> <input type="text" id="record-service" required class="form-input w-full p-3 rounded-lg bg-gray-900 border-2 border-gray-700 focus:border-yellow-400 focus:outline-none text-white">
+     </div>
+     <div class="mb-4"><label class="block text-sm font-bold mb-2 text-yellow-400">التكلفة</label> <input type="text" id="record-cost" required class="form-input w-full p-3 rounded-lg bg-gray-900 border-2 border-gray-700 focus:border-yellow-400 focus:outline-none text-white" placeholder="500 ريال">
+     </div>
+     <div class="mb-4"><label class="block text-sm font-bold mb-2 text-yellow-400">ملاحظات</label> <textarea id="record-notes" rows="3" class="form-input w-full p-3 rounded-lg bg-gray-900 border-2 border-gray-700 focus:border-yellow-400 focus:outline-none text-white"></textarea>
+     </div>
+     <div class="flex gap-4"><button type="submit" class="flex-1 bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold py-3 px-6 rounded-lg"> حفظ </button> <button type="button" onclick="closeRecordModal()" class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-lg"> إلغاء </button>
+     </div>
+    </form>
+   </div>
+  </div><!-- Share Modal -->
+  <div id="share-modal" class="modal">
+   <div class="modal-content share-modal-content">
+    <h3 class="text-3xl font-bold mb-6 text-yellow-400">مشاركة الموقع</h3>
+    <p class="text-gray-300 mb-4">شارك هذا الرابط مع عملائك:</p>
+    <div class="share-link-box">
+     <p id="share-link" class="text-yellow-400 font-bold"></p>
+    </div>
+    <div class="flex gap-4"><button onclick="copyShareLink()" class="flex-1 bg-yellow-400 hover:bg-yellow-500 text-gray-900 font-bold py-3 px-6 rounded-lg"> 📋 نسخ الرابط </button> <button onclick="closeShareModal()" class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 px-6 rounded-lg"> إغلاق </button>
+    </div>
+   </div>
+  </div><!-- WhatsApp Float Button --> <a href="https://wa.me/message/NWJXHCEEAXBEK1" target="_blank" rel="noopener noreferrer" class="whatsapp-float" aria-label="تواصل عبر واتساب">
+   <svg fill="currentColor" viewbox="0 0 24 24" width="30" height="30"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+   </svg></a>
+  <!-- Footer -->
+  <footer class="glass w-full py-8 px-4 mt-16">
+    <div class="max-w-6xl mx-auto text-center">
+      <p class="text-gray-400 mb-4">&copy; 2025 ورشة الخبراء لصيانة السيارات. جميع الحقوق محفوظة.</p>
+      <div class="flex justify-center gap-6">
+        <a href="tel:+966501234567" class="text-accent hover:text-white transition-colors duration-300">📞 اتصل بنا</a>
+        <a href="mailto:info@workshop.com" class="text-accent hover:text-white transition-colors duration-300">📧 بريد إلكتروني</a>
+        <a href="#" class="text-accent hover:text-white transition-colors duration-300">📍 موقعنا</a>
+      </div>
+    </div>
+  </footer>
+  <script>
+        const ADMIN_PASSWORD = "admin123";
+        
+        const defaultConfig = {
+            hero_title: "ورشة الخبراء لصيانة السيارات",
+            hero_subtitle: "خبرة أكثر من 15 عامًا في صيانة وإصلاح جميع أنواع السيارات بأعلى معايير الجودة والاحترافية",
+            workshop_name: "ورشة الخبراء",
+            phone_number: "+966 50 123 4567",
+            location: "الرياض، حي الصناعية",
+            background_color: "#1a1a1a",
+            surface_color: "#2d2d2d",
+            text_color: "#ffffff",
+            primary_color: "#FFC107",
+            secondary_color: "#4a4a4a"
+        };
+
+        let allRecords = [];
+        let currentRecordCount = 0;
+        let isAdminLoggedIn = false;
+        let editingRecordId = null;
+
+        const dataHandler = {
+            onDataChanged(data) {
+                allRecords = data;
+                currentRecordCount = data.length;
+                
+                if (isAdminLoggedIn) {
+                    renderAdminBookings();
+                    renderAdminRecords();
+                }
+            }
+        };
+
+        async function onConfigChange(config) {
+            const heroTitle = document.getElementById('hero-title');
+            const heroSubtitle = document.getElementById('hero-subtitle');
+
+            if (heroTitle) heroTitle.textContent = config.hero_title || defaultConfig.hero_title;
+            if (heroSubtitle) heroSubtitle.textContent = config.hero_subtitle || defaultConfig.hero_subtitle;
+
+            const bgColor = config.background_color || defaultConfig.background_color;
+            const surfaceColor = config.surface_color || defaultConfig.surface_color;
+            const textColor = config.text_color || defaultConfig.text_color;
+            const primaryColor = config.primary_color || defaultConfig.primary_color;
+
+            document.body.style.backgroundColor = bgColor;
+            document.body.style.color = textColor;
+
+            const surfaceSections = document.querySelectorAll('.bg-gray-800');
+            surfaceSections.forEach(section => {
+                section.style.backgroundColor = surfaceColor;
+            });
+        }
+
+        if (window.elementSdk) {
+            window.elementSdk.init({
+                defaultConfig,
+                onConfigChange,
+                mapToCapabilities: (config) => ({
+                    recolorables: [
+                        {
+                            get: () => config.background_color || defaultConfig.background_color,
+                            set: (value) => {
+                                window.elementSdk.config.background_color = value;
+                                window.elementSdk.setConfig({ background_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.surface_color || defaultConfig.surface_color,
+                            set: (value) => {
+                                window.elementSdk.config.surface_color = value;
+                                window.elementSdk.setConfig({ surface_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.text_color || defaultConfig.text_color,
+                            set: (value) => {
+                                window.elementSdk.config.text_color = value;
+                                window.elementSdk.setConfig({ text_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.primary_color || defaultConfig.primary_color,
+                            set: (value) => {
+                                window.elementSdk.config.primary_color = value;
+                                window.elementSdk.setConfig({ primary_color: value });
+                            }
+                        },
+                        {
+                            get: () => config.secondary_color || defaultConfig.secondary_color,
+                            set: (value) => {
+                                window.elementSdk.config.secondary_color = value;
+                                window.elementSdk.setConfig({ secondary_color: value });
+                            }
+                        }
+                    ],
+                    borderables: [],
+                    fontEditable: undefined,
+                    fontSizeable: undefined
+                }),
+                mapToEditPanelValues: (config) => new Map([
+                    ["hero_title", config.hero_title || defaultConfig.hero_title],
+                    ["hero_subtitle", config.hero_subtitle || defaultConfig.hero_subtitle],
+                    ["workshop_name", config.workshop_name || defaultConfig.workshop_name],
+                    ["phone_number", config.phone_number || defaultConfig.phone_number],
+                    ["location", config.location || defaultConfig.location]
+                ])
+            });
+        }
+
+        async function init() {
+            if (window.dataSdk) {
+                const initResult = await window.dataSdk.init(dataHandler);
+                if (!initResult.isOk) {
+                    console.error("فشل في تهيئة SDK");
+                }
+            }
+            window.dataHandler = dataHandler;
+
+            document.getElementById('booking-form').addEventListener('submit', handleBookingSubmit);
+            document.getElementById('admin-login-form').addEventListener('submit', handleAdminLogin);
+            document.getElementById('record-form').addEventListener('submit', handleRecordSubmit);
+        }
+
+        function showPage(pageName) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.add('page-hidden');
+            });
+            
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            document.getElementById(pageName + '-page').classList.remove('page-hidden');
+            
+            event.target.classList.add('active');
+        }
+
+        async function handleBookingSubmit(e) {
+            e.preventDefault();
+
+            if (currentRecordCount >= 999) {
+                showToast('⚠️ تم الوصول للحد الأقصى من الحجوزات');
+                return;
+            }
+
+            const submitBtn = document.getElementById('booking-submit-btn');
+            const originalText = submitBtn.textContent;
+            submitBtn.disabled = true;
+            submitBtn.textContent = '⏳ جاري الحجز...';
+
+            const bookingData = {
+                id: Date.now().toString(),
+                type: 'booking',
+                name: document.getElementById('booking-name').value,
+                phone: document.getElementById('booking-phone').value,
+                car_type: document.getElementById('booking-car').value,
+                plate_number: document.getElementById('booking-plate').value,
+                service: document.getElementById('booking-service').value,
+                status: 'pending',
+                date: new Date().toISOString(),
+                notes: '',
+                cost: '',
+                created_at: new Date().toISOString()
+            };
+
+            const result = await window.dataSdk.create(bookingData);
+
+            submitBtn.disabled = false;
+            submitBtn.textContent = originalText;
+
+            if (result.isOk) {
+                showToast('✅ تم تأكيد حجزك بنجاح! سنتواصل معك قريباً');
+                document.getElementById('booking-form').reset();
+            } else {
+                showToast('❌ حدث خطأ في الحجز. يرجى المحاولة مرة أخرى');
+            }
+        }
+
+        function searchPlate() {
+            const plateNumber = document.getElementById('plate-search').value.trim();
+            
+            if (!plateNumber) {
+                showToast('⚠️ الرجاء إدخال رقم اللوحة');
+                return;
+            }
+
+            const records = allRecords.filter(r => 
+                r.type === 'record' && 
+                r.plate_number && 
+                r.plate_number.toLowerCase().includes(plateNumber.toLowerCase())
+            );
+
+            const resultsDiv = document.getElementById('records-results');
+
+            if (records.length === 0) {
+                resultsDiv.innerHTML = `
+                    <div class="text-center text-gray-400 text-lg py-12">
+                        <div class="text-6xl mb-4">🔍</div>
+                        <p>لا توجد سجلات لهذه اللوحة</p>
+                    </div>
+                `;
+                return;
+            }
+
+            resultsDiv.innerHTML = records.map(record => {
+                const date = new Date(record.date);
+                const formattedDate = date.toLocaleDateString('ar-SA');
+                
+                return `
+                    <div class="record-card bg-gray-800 p-6 rounded-lg border-r-4 border-gray-700">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h3 class="text-2xl font-bold text-yellow-400 mb-2">${record.service || 'خدمة غير محددة'}</h3>
+                                <p class="text-gray-400">📅 ${formattedDate}</p>
+                            </div>
+                            <div class="text-left">
+                                <p class="text-2xl font-bold text-yellow-400">${record.cost || 'غير محدد'}</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <p class="text-gray-400 text-sm">السيارة</p>
+                                <p class="font-bold">${record.car_type || 'غير محدد'}</p>
+                            </div>
+                            <div>
+                                <p class="text-gray-400 text-sm">رقم اللوحة</p>
+                                <p class="font-bold">${record.plate_number || 'غير محدد'}</p>
+                            </div>
+                        </div>
+                        ${record.notes ? `
+                            <div class="bg-gray-900 p-4 rounded-lg">
+                                <p class="text-gray-400 text-sm mb-1">ملاحظات</p>
+                                <p class="text-gray-300">${record.notes}</p>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function showAdminLogin() {
+            const modal = document.getElementById('admin-login-modal');
+            if (modal) {
+                modal.classList.add('active');
+                document.getElementById('admin-password').focus();
+            }
+        }
+
+        function closeAdminLoginModal() {
+            const modal = document.getElementById('admin-login-modal');
+            if (modal) {
+                modal.classList.remove('active');
+                document.getElementById('admin-login-form').reset();
+            }
+        }
+
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            
+            const passwordInput = document.getElementById('admin-password');
+            const password = passwordInput ? passwordInput.value.trim() : '';
+            
+            if (password === ADMIN_PASSWORD) {
+                isAdminLoggedIn = true;
+                closeAdminLoginModal();
+                showAdminPage();
+                showToast('✅ تم تسجيل الدخول بنجاح');
+            } else {
+                showToast('❌ كلمة المرور غير صحيحة. استخدم: admin123');
+                if (passwordInput) {
+                    passwordInput.value = '';
+                    passwordInput.focus();
+                }
+            }
+        }
+
+        function showAdminPage() {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.add('page-hidden');
+            });
+            
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            document.getElementById('admin-page').classList.remove('page-hidden');
+            
+            renderAdminBookings();
+            renderAdminRecords();
+        }
+
+        function logoutAdmin() {
+            isAdminLoggedIn = false;
+            showPage('home');
+            showToast('✅ تم تسجيل الخروج');
+        }
+
+        function showAdminTab(tabName) {
+            document.querySelectorAll('.admin-tab').forEach(tab => {
+                tab.classList.add('page-hidden');
+            });
+            
+            document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+                btn.classList.remove('bg-yellow-400', 'text-gray-900');
+                btn.classList.add('bg-gray-800', 'text-white');
+            });
+            
+            document.getElementById('admin-' + tabName + '-tab').classList.remove('page-hidden');
+            
+            event.target.classList.remove('bg-gray-800', 'text-white');
+            event.target.classList.add('bg-yellow-400', 'text-gray-900');
+        }
+
+        function renderAdminBookings() {
+            const bookings = allRecords.filter(r => r.type === 'booking');
+            const tbody = document.getElementById('bookings-table-body');
+
+            if (bookings.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-gray-400 py-8">لا توجد حجوزات حالياً</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = bookings.map(booking => {
+                const date = new Date(booking.date);
+                const formattedDate = date.toLocaleDateString('ar-SA');
+                
+                return `
+                    <tr>
+                        <td>${formattedDate}</td>
+                        <td>${booking.name}</td>
+                        <td>${booking.phone}</td>
+                        <td>${booking.car_type}</td>
+                        <td>${booking.plate_number}</td>
+                        <td>${booking.service}</td>
+                        <td><span class="badge ${booking.status === 'completed' ? 'badge-completed' : 'badge-pending'}">${booking.status === 'completed' ? 'مكتمل' : 'قيد الانتظار'}</span></td>
+                        <td>
+                            <button onclick="completeBooking('${booking.__backendId}')" class="bg-green-600 hover:bg-green-700 text-white font-bold py-1 px-3 rounded text-sm">
+                                ✓ إكمال
+                            </button>
+                            <button onclick="deleteBooking('${booking.__backendId}')" class="bg-red-600 hover:bg-red-700 text-white font-bold py-1 px-3 rounded text-sm mr-2">
+                                ✕ حذف
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderAdminRecords() {
+            const records = allRecords.filter(r => r.type === 'record');
+            const tbody = document.getElementById('records-table-body');
+
+            if (records.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center text-gray-400 py-8">لا توجد سجلات صيانة</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = records.map(record => {
+                const date = new Date(record.date);
+                const formattedDate = date.toLocaleDateString('ar-SA');
+                
+                return `
+                    <tr>
+                        <td>${formattedDate}</td>
+                        <td>${record.plate_number}</td>
+                        <td>${record.name}</td>
+                        <td>${record.car_type}</td>
+                        <td>${record.service}</td>
+                        <td>${record.cost}</td>
+                        <td>${record.notes || '-'}</td>
+                        <td>
+                            <button onclick="editRecord('${record.__backendId}')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1 px-3 rounded text-sm">
+                                ✎ تعديل
+                            </button>
+                            <button onclick="deleteRecord('${record.__backendId}')" class="bg-red-600 hover:bg-red-700 text-white font-bold py-1 px-3 rounded text-sm mr-2">
+                                ✕ حذف
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function completeBooking(backendId) {
+            const booking = allRecords.find(r => r.__backendId === backendId);
+            if (!booking) return;
+
+            booking.status = 'completed';
+            
+            const result = await window.dataSdk.update(booking);
+            
+            if (result.isOk) {
+                showToast('✅ تم تحديث حالة الحجز');
+            } else {
+                showToast('❌ حدث خطأ في التحديث');
+            }
+        }
+
+        async function deleteBooking(backendId) {
+            const booking = allRecords.find(r => r.__backendId === backendId);
+            if (!booking) return;
+
+            const result = await window.dataSdk.delete(booking);
+            
+            if (result.isOk) {
+                showToast('✅ تم حذف الحجز');
+            } else {
+                showToast('❌ حدث خطأ في الحذف');
+            }
+        }
+
+        function openAddRecordModal() {
+            editingRecordId = null;
+            document.getElementById('record-modal-title').textContent = 'إضافة سجل صيانة';
+            document.getElementById('record-form').reset();
+            document.getElementById('record-modal').classList.add('active');
+        }
+
+        function closeRecordModal() {
+            document.getElementById('record-modal').classList.remove('active');
+            document.getElementById('record-form').reset();
+            editingRecordId = null;
+        }
+
+        async function handleRecordSubmit(e) {
+            e.preventDefault();
+
+            if (!editingRecordId && currentRecordCount >= 999) {
+                showToast('⚠️ تم الوصول للحد الأقصى من ال��جلات');
+                return;
+            }
+
+            const recordData = {
+                type: 'record',
+                plate_number: document.getElementById('record-plate').value,
+                name: document.getElementById('record-name').value,
+                car_type: document.getElementById('record-car').value,
+                phone: document.getElementById('record-phone').value,
+                service: document.getElementById('record-service').value,
+                cost: document.getElementById('record-cost').value,
+                notes: document.getElementById('record-notes').value,
+                date: new Date().toISOString(),
+                status: 'completed',
+                created_at: new Date().toISOString()
+            };
+
+            let result;
+            
+            if (editingRecordId) {
+                const existingRecord = allRecords.find(r => r.__backendId === editingRecordId);
+                if (existingRecord) {
+                    Object.assign(existingRecord, recordData);
+                    result = await window.dataSdk.update(existingRecord);
+                }
+            } else {
+                recordData.id = Date.now().toString();
+                result = await window.dataSdk.create(recordData);
+            }
+
+            if (result.isOk) {
+                showToast(editingRecordId ? '✅ تم تحديث السجل بنجاح' : '✅ تم إضافة السجل بنجاح');
+                closeRecordModal();
+            } else {
+                showToast('❌ حدث خطأ في حفظ السجل');
+            }
+        }
+
+        function editRecord(backendId) {
+            const record = allRecords.find(r => r.__backendId === backendId);
+            if (!record) return;
+
+            editingRecordId = backendId;
+            document.getElementById('record-modal-title').textContent = 'تعديل سجل الصيانة';
+            
+            document.getElementById('record-plate').value = record.plate_number || '';
+            document.getElementById('record-name').value = record.name || '';
+            document.getElementById('record-car').value = record.car_type || '';
+            document.getElementById('record-phone').value = record.phone || '';
+            document.getElementById('record-service').value = record.service || '';
+            document.getElementById('record-cost').value = record.cost || '';
+            document.getElementById('record-notes').value = record.notes || '';
+            
+            document.getElementById('record-modal').classList.add('active');
+        }
+
+        async function deleteRecord(backendId) {
+            const record = allRecords.find(r => r.__backendId === backendId);
+            if (!record) return;
+
+            const result = await window.dataSdk.delete(record);
+            
+            if (result.isOk) {
+                showToast('✅ تم حذف السجل');
+            } else {
+                showToast('❌ حدث خطأ في الحذف');
+            }
+        }
+
+        function openShareModal() {
+            const currentUrl = window.location.href;
+            document.getElementById('share-link').textContent = currentUrl;
+            document.getElementById('share-modal').classList.add('active');
+        }
+
+        function closeShareModal() {
+            document.getElementById('share-modal').classList.remove('active');
+        }
+
+        function copyShareLink() {
+            const link = document.getElementById('share-link').textContent;
+            navigator.clipboard.writeText(link).then(() => {
+                showToast('✅ تم نسخ الرابط بنجاح');
+            });
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.display = 'block';
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 4000);
+        }
+
+        init();
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9aa306303542d5ef',t:'MTc2NTEwMDAzNC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
